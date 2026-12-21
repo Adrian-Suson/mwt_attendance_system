@@ -632,17 +632,22 @@ async function createPublicUpload(req, res) {
     }
   }
 
-  const captureTimeError = validateCaptureTime(body.capture_datetime);
+  const isOfflineSync = body.sync_source === "offline";
+  const captureTimeError = isOfflineSync
+    ? null
+    : validateCaptureTime(body.capture_datetime);
 
   if (captureTimeError) {
     return res.status(422).json({ error: captureTimeError });
   }
 
-  const scheduleError = await validateTimeOutSchedule(
-    employeeId,
-    body.attendance_type,
-    new Date(body.capture_datetime),
-  );
+  const scheduleError = isOfflineSync
+    ? null
+    : await validateTimeOutSchedule(
+        employeeId,
+        body.attendance_type,
+        new Date(body.capture_datetime),
+      );
 
   if (scheduleError) {
     return res.status(422).json({ error: scheduleError });

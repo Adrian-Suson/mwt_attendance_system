@@ -425,6 +425,22 @@ async function initializeDatabase(dbConfig, dbLogConfig, autoCreateDb) {
 
     await client.query(`
       ALTER TABLE attendance_records
+        ADD COLUMN IF NOT EXISTS client_record_id VARCHAR(64),
+        ADD COLUMN IF NOT EXISTS device_timestamp TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS device_timezone TEXT,
+        ADD COLUMN IF NOT EXISTS server_received_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS sync_source VARCHAR(50);
+    `);
+
+    await client.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS
+        uq_attendance_records_client_record_id
+      ON attendance_records(client_record_id)
+      WHERE client_record_id IS NOT NULL;
+    `);
+
+    await client.query(`
+      ALTER TABLE attendance_records
         ALTER COLUMN check_in TYPE TIME
           USING CASE WHEN check_in IS NULL THEN NULL
             ELSE (check_in AT TIME ZONE 'Asia/Manila')::time END,

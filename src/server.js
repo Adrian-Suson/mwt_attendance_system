@@ -49,19 +49,15 @@ app.use((req, res, next) => {
     logged = true;
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
 
+    const status = completed ? res.statusCode : 499;
+    const roundedDurationMs = Math.round(durationMs * 100) / 100;
+    const requestBytes = Number(req.get("content-length")) || 0;
+    const responseBytes = Number(res.getHeader("content-length")) || 0;
+
     console.log(
-      "[HTTP]",
-      JSON.stringify({
-        requestId,
-        method: req.method,
-        path: requestPath,
-        routedPath: req.path,
-        status: completed ? res.statusCode : 499,
-        durationMs: Math.round(durationMs * 100) / 100,
-        requestBytes: Number(req.get("content-length")) || 0,
-        responseBytes: Number(res.getHeader("content-length")) || 0,
-        completed,
-      }),
+      `[HTTP] ${req.method} ${requestPath} -> ${status} (${roundedDurationMs} ms)\n` +
+        `  requestId=${requestId} | routedPath=${req.path}\n` +
+        `  requestBytes=${requestBytes} | responseBytes=${responseBytes} | completed=${completed}`,
     );
   };
 
@@ -215,6 +211,7 @@ const publicUploadRoutes = require("./routes/publicUploadRoutes");
 const authRoutes = require("./routes/authRoutes");
 const employeeChapelRoutes = require("./routes/employeeChapelRoutes");
 const reportRoutes = require("./routes/reportRoutes");
+const syncRoutes = require("./routes/syncRoutes");
 
 // ============================================================
 // SERVICES
@@ -408,6 +405,7 @@ app.use("/api/public-uploads", publicUploadRoutes);
 app.use("/api/employee-chapels", employeeChapelRoutes);
 
 app.use("/api/auth", authRoutes);
+app.use("/api/sync", syncRoutes);
 
 // Reports require the initialized database client.
 //
