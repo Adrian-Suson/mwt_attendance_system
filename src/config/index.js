@@ -5,9 +5,26 @@ dotenv.config();
 const PORT = process.env.PORT || 5000;
 const AUTO_CREATE_DB = process.env.DB_AUTO_CREATE === "true";
 
-const dbConfig = process.env.DATABASE_URL
+const DB_PROVIDER = (process.env.DB_PROVIDER || "neon").toLowerCase();
+
+if (!["neon", "supabase"].includes(DB_PROVIDER)) {
+  throw new Error('DB_PROVIDER must be either "neon" or "supabase".');
+}
+
+const databaseUrl =
+  DB_PROVIDER === "supabase"
+    ? process.env.SUPABASE_DATABASE_URL
+    : process.env.DATABASE_URL;
+
+if (DB_PROVIDER === "supabase" && !databaseUrl) {
+  throw new Error(
+    "SUPABASE_DATABASE_URL must be set when DB_PROVIDER=supabase.",
+  );
+}
+
+const dbConfig = databaseUrl
   ? {
-      connectionString: process.env.DATABASE_URL,
+      connectionString: databaseUrl,
       ssl: { rejectUnauthorized: false },
     }
   : {
@@ -30,6 +47,7 @@ const dbLogConfig = {
 module.exports = {
   PORT,
   AUTO_CREATE_DB,
+  DB_PROVIDER,
   dbConfig,
   dbLogConfig,
 };

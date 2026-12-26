@@ -181,6 +181,40 @@ async function getPublicEmployeeNames() {
   return result.rows;
 }
 
+async function getPublicEmployeesByNameAndChapel(name, chapelName) {
+  const client = getClient();
+  const result = await client.query(
+    `SELECT e.id
+     FROM employees e
+     LEFT JOIN chapels c ON c.id = e.chapel_id
+     WHERE LOWER(TRIM(COALESCE(
+       NULLIF(CONCAT_WS(
+         ' ',
+         NULLIF(TRIM(e.first_name), ''),
+         NULLIF(TRIM(e.middle_name), ''),
+         NULLIF(TRIM(e.last_name), '')
+       ), ''),
+       NULLIF(TRIM(e.name), ''),
+       e.email
+     ))) = LOWER(TRIM($1))
+       AND (
+         LOWER(TRIM(c.name)) = LOWER(TRIM($2))
+         OR EXISTS (
+           SELECT 1
+           FROM employee_chapels ec
+           JOIN chapels assigned_chapel ON assigned_chapel.id = ec.chapel_id
+           WHERE ec.employee_id = e.id
+             AND LOWER(TRIM(assigned_chapel.name)) = LOWER(TRIM($2))
+         )
+       )
+       AND LOWER(COALESCE(e.status, 'active')) <> 'inactive'
+     ORDER BY e.id
+     LIMIT 2`,
+    [name, chapelName],
+  );
+  return result.rows;
+}
+
 async function getEmployeeById(id, chapelId) {
   const client = getClient();
   const scope = chapelId
@@ -305,6 +339,7 @@ module.exports = {
   EMPLOYEE_ROLES,
   getAllEmployees,
   getPublicEmployeeNames,
+  getPublicEmployeesByNameAndChapel,
   getEmployeeById,
   createEmployee,
   updateEmployee,

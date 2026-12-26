@@ -6,7 +6,13 @@ const fs = require("fs");
 const cors = require("cors");
 const { randomUUID } = require("crypto");
 
-const { PORT, AUTO_CREATE_DB, dbConfig, dbLogConfig } = require("./config");
+const {
+  PORT,
+  AUTO_CREATE_DB,
+  DB_PROVIDER,
+  dbConfig,
+  dbLogConfig,
+} = require("./config");
 
 const app = express();
 
@@ -348,6 +354,7 @@ app.get("/api", (req, res) => {
     ok: true,
     message: "Attendance System API is running",
     database: dbConfig.database,
+    databaseProvider: DB_PROVIDER,
   });
 });
 
@@ -362,6 +369,7 @@ app.get("/api/health", async (req, res) => {
     res.json({
       ok: true,
       message: "PostgreSQL connection is healthy",
+      databaseProvider: DB_PROVIDER,
       currentTime: result.rows[0].current_time,
     });
   } catch (error) {

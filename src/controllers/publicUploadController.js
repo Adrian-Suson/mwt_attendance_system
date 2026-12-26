@@ -594,7 +594,7 @@ async function createPublicUpload(req, res) {
   }
 
   if (
-    !body.employee_id ||
+    (!body.employee_id && !body.employee_chapel) ||
     !body.employee_name ||
     !body.attendance_type ||
     !body.file_name ||
@@ -602,15 +602,22 @@ async function createPublicUpload(req, res) {
   ) {
     return res.status(400).json({
       error:
-        "employee_id, employee_name, attendance_type, file_name, and file_path are required",
+        "An employee ID or employee chapel, employee_name, attendance_type, file_name, and file_path are required",
     });
   }
 
-  const employeeId = Number(body.employee_id);
-  if (!Number.isInteger(employeeId) || employeeId <= 0) {
-    return res
-      .status(400)
-      .json({ error: "A valid employee must be selected." });
+  let employeeId = null;
+  if (
+    body.employee_id !== undefined &&
+    body.employee_id !== null &&
+    body.employee_id !== ""
+  ) {
+    employeeId = Number(body.employee_id);
+    if (!Number.isInteger(employeeId) || employeeId <= 0) {
+      return res
+        .status(400)
+        .json({ error: "A valid employee must be selected." });
+    }
   }
 
   if (
@@ -628,6 +635,33 @@ async function createPublicUpload(req, res) {
       if (existingUpload) return res.json(existingUpload);
     } catch (err) {
       console.error("Failed to check DTR submission ID:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  }
+
+  if (!employeeId) {
+    try {
+      const matches = await Employee.getPublicEmployeesByNameAndChapel(
+        body.employee_name,
+        body.employee_chapel,
+      );
+
+      if (matches.length === 0) {
+        return res.status(404).json({
+          error: "No active employee exactly matches this name and chapel.",
+        });
+      }
+      if (matches.length > 1) {
+        return res.status(409).json({
+          error:
+            "Multiple active employees match this name and chapel. A database employee ID is required.",
+        });
+      }
+
+      employeeId = Number(matches[0].id);
+      body.employee_id = employeeId;
+    } catch (err) {
+      console.error("Failed to resolve public upload employee:", err);
       return res.status(500).json({ error: err.message });
     }
   }

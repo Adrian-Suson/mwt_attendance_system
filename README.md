@@ -24,6 +24,38 @@ npm install
 npm start
 ```
 
+## Neon primary and Supabase failover
+
+The server uses one PostgreSQL database at a time. `DB_PROVIDER` selects the
+connection at startup:
+
+- `DB_PROVIDER=neon` (default) uses `DATABASE_URL`, or the local `DB_HOST`,
+  `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` settings.
+- `DB_PROVIDER=supabase` uses `SUPABASE_DATABASE_URL`.
+
+The Supabase connection string is a PostgreSQL database credential; Supabase
+REST API keys such as `SUPABASE_SECRET_KEY` are not database connection strings.
+Store both database URLs as server-side secrets and never put them in frontend
+configuration.
+
+This setting does **not** replicate data or automatically fail over. Do not
+switch to Supabase just because it accepts connections: that does not prove it
+contains every committed Neon transaction. Before using Supabase for writes,
+configure and monitor a replication system that copies the complete application
+database, including schema changes and sequence state, and confirm it has caught
+up. Fence the Neon primary so it cannot accept writes after promotion. If
+replication freshness cannot be verified, keep writes unavailable rather than
+risking divergent or missing data.
+
+For a controlled failover, promote and verify the Supabase database using your
+replication provider's documented procedure, set `DB_PROVIDER=supabase` and
+`SUPABASE_DATABASE_URL` in the backend environment, then restart/redeploy the
+backend. `/api/health` reports the selected provider and checks its connection;
+it does not report replication lag or certify that failover is safe. Do not
+switch back to Neon until changes made on Supabase have been reconciled and
+Neon is verified current. Test promotion and recovery before relying on this
+setup in production.
+
 ## Google Drive image uploads
 
 The public upload endpoint sends images to Google Drive before saving the attendance record. Configure one of these server-side credentials in `.env`:
